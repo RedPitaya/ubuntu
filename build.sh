@@ -14,7 +14,7 @@ export ROOT_DIR="$REPO_DIR/root"
 export OUT_DIR="$REPO_DIR/out"
 export CACHE_DIR="$REPO_DIR/.cache"
 
-export VERSION="${VERSION:-3.03}"
+export VERSION="${VERSION:-3.04}"
 export BUILD_NUM="${BUILD_NUM:-${BUILD_NUMBER:-local}}"
 export GIT_COMMIT="${GIT_COMMIT:-unknown}"
 export DATE="${DATE:-$(date -u '+%Y-%b-%d_%H-%M-%S')}"

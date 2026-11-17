@@ -39,6 +39,8 @@ require_paths \
     etc/systemd/system.conf.d/watchdog.conf \
     etc/systemd/system/jupyter.service \
     etc/systemd/system/redpitaya_nginx.service \
+    etc/systemd/system/redpitaya_scpi.service \
+    etc/systemd/system/redpitaya_streaming.service \
     etc/systemd/system/serial-getty@ttyPS0.service.d/autologin.conf \
     usr/lib/systemd/scripts/iptables-flush \
     usr/local/sbin/rp-wireless-driver \
@@ -132,6 +134,23 @@ exit $rc
 EOF
 then
     fail "some units are not enabled"
+fi
+
+# The SCPI and streaming servers own the FPGA: they start only when their web page asks.
+log "checking units started on demand"
+if ! chroot_run <<'EOF'
+rc=0
+for unit in redpitaya_scpi.service redpitaya_streaming.service; do
+    state="$(systemctl is-enabled "$unit" 2>/dev/null || true)"
+    if [ "$state" != "disabled" ]; then
+        echo "unit is not disabled: $unit ($state)"
+        rc=1
+    fi
+done
+exit $rc
+EOF
+then
+    fail "on-demand units are enabled"
 fi
 
 log "checking python modules"

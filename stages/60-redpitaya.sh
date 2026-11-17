@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Bazaar/SCPI runtime dependencies, service units and daemon users.
+# Bazaar/SCPI/streaming runtime dependencies, service units and daemon users.
+# The SCPI and streaming servers are not enabled here: their web pages start and enable them.
 
 set -Eeuo pipefail
 . "${LIB_DIR:?run this through build.sh}/common.sh"
@@ -7,6 +8,7 @@ set -Eeuo pipefail
 install_overlay etc/sysconfig/redpitaya
 install_overlay etc/systemd/system/redpitaya_nginx.service
 install_overlay etc/systemd/system/redpitaya_scpi.service
+install_overlay etc/systemd/system/redpitaya_streaming.service
 install_overlay etc/systemd/system/redpitaya_startup.service
 install_overlay etc/systemd/system/redpitaya_e3_controller.service
 install_overlay etc/systemd/system/sockproc.service

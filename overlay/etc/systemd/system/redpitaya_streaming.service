@@ -1,0 +1,26 @@
+[Unit]
+Description=Streaming server for Red Pitaya
+After=network.target redpitaya_startup.service
+# Both servers own the FPGA: starting one stops the other.
+Conflicts=redpitaya_scpi.service
+
+[Service]
+Type=simple
+Environment=PATH_REDPITAYA=/opt/redpitaya
+Environment=PATH=/sbin:/usr/sbin:/bin:/usr/bin:/opt/redpitaya/sbin:/opt/redpitaya/bin
+Environment=LD_LIBRARY_PATH=/opt/redpitaya/lib
+# redpitaya_startup.service loads the default bitstream at boot and is Type=simple, so
+# After= does not wait for it to finish: wait here, or it may replace the streaming bitstream.
+ExecStartPre=/bin/sh -c 'n=0; while systemctl is-active --quiet redpitaya_startup.service && [ $n -lt 120 ]; do sleep 0.5; n=$((n+1)); done'
+ExecStartPre=/opt/redpitaya/sbin/overlay.sh stream_app
+# the devices of the overlay appear shortly after it is loaded
+ExecStartPre=/bin/sleep 1
+ExecStart=/opt/redpitaya/bin/streaming-server
+# SIGTERM: the server stops its streams and closes the files on the SD card
+KillSignal=SIGTERM
+TimeoutStopSec=30
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
