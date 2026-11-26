@@ -33,9 +33,10 @@ apt-get install -y \
     shellinabox
 EOF
 
-# Bazaar is served over plain HTTP by nginx.
-patch_rootfs_file 's/--no-beep/--no-beep --disable-ssl/' \
-    etc/default/shellinabox '\-\-disable-ssl'
+# Bazaar is served over plain HTTP by nginx. The web console is reached only through the
+# /console/ proxy of nginx: shellinabox listens on 127.0.0.1, port 4200 is not open to the network.
+patch_rootfs_file 's/--no-beep/--no-beep --disable-ssl --localhost-only/' \
+    etc/default/shellinabox '\-\-disable-ssl \-\-localhost-only'
 
 log "creating daemon users"
 chroot_run <<'EOF'
