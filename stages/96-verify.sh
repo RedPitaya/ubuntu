@@ -52,7 +52,10 @@ require_paths \
     home/jupyter/RedPitaya \
     home/jupyter/WhirlwindTourOfPython \
     lib/firmware/rtw88 \
-    var/log/redpitaya_nginx
+    var/log/redpitaya_nginx \
+    etc/redpitaya \
+    home/redpitaya/streaming_files/adc \
+    home/redpitaya/.config/redpitaya/apps/streaming
 
 [ -x "$ROOT_DIR/usr/lib/systemd/scripts/iptables-flush" ] || fail "iptables-flush is not executable"
 [ -x "$ROOT_DIR/usr/local/sbin/rp-wireless-driver" ] || fail "rp-wireless-driver is not executable"
@@ -135,6 +138,14 @@ EOF
 then
     fail "some units are not enabled"
 fi
+
+# The SCPI and streaming servers parse data from the network: not as root
+log "checking the users of the network servers"
+for unit in redpitaya_scpi.service redpitaya_streaming.service; do
+    grep -q '^User=redpitaya$' "$ROOT_DIR/etc/systemd/system/$unit" || fail "$unit does not run as redpitaya"
+done
+grep -q 'KERNEL=="rp_resmem", GROUP="dma"' "$ROOT_DIR/etc/udev/rules.d/10-redpitaya.rules" || fail "no rule for /dev/rp_resmem"
+[ "$(echo "stat -c %U /home/redpitaya/streaming_files" | chroot_run)" = redpitaya ] || fail "streaming_files is not owned by redpitaya"
 
 # The SCPI and streaming servers own the FPGA: they start only when their web page asks.
 log "checking units started on demand"

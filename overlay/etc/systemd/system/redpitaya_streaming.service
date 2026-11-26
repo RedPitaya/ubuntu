@@ -12,10 +12,23 @@ Environment=LD_LIBRARY_PATH=/opt/redpitaya/lib
 # redpitaya_startup.service loads the default bitstream at boot and is Type=simple, so
 # After= does not wait for it to finish: wait here, or it may replace the streaming bitstream.
 ExecStartPre=/bin/sh -c 'n=0; while systemctl is-active --quiet redpitaya_startup.service && [ $n -lt 120 ]; do sleep 0.5; n=$((n+1)); done'
-ExecStartPre=/opt/redpitaya/sbin/overlay.sh stream_app
+# Loading the bitstream needs root (configfs, /lib/firmware, fpga_manager): "+" runs it with
+# full privileges, the server itself runs as redpitaya.
+ExecStartPre=+/opt/redpitaya/sbin/overlay.sh stream_app
+# The recordings and the configuration belong to redpitaya: nginx (root) uploads DAC and GPIO
+# files there, an older OS left them to root.
+ExecStartPre=+/bin/sh -c 'install -d -o redpitaya -g redpitaya /home/redpitaya/streaming_files /home/redpitaya/streaming_files/adc /home/redpitaya/streaming_files/dac /home/redpitaya/streaming_files/gpio /home/redpitaya/.config /home/redpitaya/.config/redpitaya /home/redpitaya/.config/redpitaya/apps /home/redpitaya/.config/redpitaya/apps/streaming && chown -R redpitaya:redpitaya /home/redpitaya/streaming_files /home/redpitaya/.config/redpitaya'
 # the devices of the overlay appear shortly after it is loaded
 ExecStartPre=/bin/sleep 1
 ExecStart=/opt/redpitaya/bin/streaming-server
+# The server parses data from the network: it runs as redpitaya (groups uio, dma, i2c, eeprom)
+# with no capability. Its own setpriority(-20) needs the nice set here; zero copy sends are
+# charged to the locked memory limit.
+User=redpitaya
+Group=redpitaya
+Nice=-20
+LimitMEMLOCK=infinity
+CapabilityBoundingSet=
 # SIGTERM: the server stops its streams and closes the files on the SD card
 KillSignal=SIGTERM
 TimeoutStopSec=30

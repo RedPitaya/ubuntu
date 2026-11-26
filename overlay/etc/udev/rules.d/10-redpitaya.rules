@@ -7,11 +7,9 @@ SUBSYSTEM=="xdevcfg", GROUP="xdevcfg"
 SUBSYSTEM=="uio", SYMLINK+="uio/%s{name}", GROUP="uio"
 
 # LEDs
-# give group access rights
-# http://unix.stackexchange.com/questions/20125/how-can-i-change-the-permissions-in-sys-to-alter-the-state-of-a-led-light-using
-# this will change the group to 'redpitaya' and copy group rights from the user
-#SUBSYSTEM=="leds", ACTION=="add",                          RUN+="/bin/chgrp -R led /sys%p", RUN+="/bin/chmod -R g=u /sys%p"
-#SUBSYSTEM=="leds", ACTION=="change", ENV{TRIGGER}!="none", RUN+="/bin/chgrp -R led /sys%p", RUN+="/bin/chmod -R g=u /sys%p"
+# the trigger and the brightness writable by the group: the SCPI server (user redpitaya) sets
+# the SD card and heartbeat LEDs (LED:MMC, LED:HB)
+SUBSYSTEM=="leds", ACTION=="add", RUN+="/bin/chgrp led /sys%p/trigger /sys%p/brightness", RUN+="/bin/chmod g+w /sys%p/trigger /sys%p/brightness"
 
 # GPIO character device
 # rename devices and give group access rights
@@ -43,3 +41,7 @@ SUBSYSTEM=="i2c", DRIVER=="at24", RUN+="/bin/chgrp eeprom /sys%p/eeprom", RUN+="
 # give group access rights
 SUBSYSTEM=="iio", ATTR{name}=="xadc", GROUP="xadc"
 #SUBSYSTEM=="iio", ACTION=="add", RUN+="/bin/chgrp -R xadc /sys%p", RUN+="/bin/chmod -R g=u /sys%p"
+
+# Reserved memory of the DMA (rp_resmem, created 0600 by the driver): the API in AXI mode, the
+# logic analyzer and the streaming server map it; the SCPI and streaming servers run as redpitaya
+KERNEL=="rp_resmem", GROUP="dma", MODE="0660"

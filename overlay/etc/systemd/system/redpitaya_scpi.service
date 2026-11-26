@@ -12,7 +12,15 @@ Restart=always
 Environment=PATH_REDPITAYA=/opt/redpitaya
 Environment=PATH=/sbin:/usr/sbin:/bin:/usr/bin:/opt/redpitaya/sbin:/opt/redpitaya/bin
 Environment=LD_LIBRARY_PATH=/opt/redpitaya/lib
-ExecStartPre=/bin/sh -c "overlay.sh v0.94"
+# The server parses commands from the network: it runs as redpitaya (groups uio, dma, i2c, spi,
+# eeprom, led, dialout give it the devices). Loading the bitstream needs root (configfs,
+# /lib/firmware, fpga_manager): "+" runs that one command with full privileges.
+User=redpitaya
+Group=redpitaya
+# SYST:TIME/DATE set the clock; LED:ETH (PHY registers) and the CAN link settings need NET_ADMIN
+AmbientCapabilities=CAP_SYS_TIME CAP_NET_ADMIN
+CapabilityBoundingSet=CAP_SYS_TIME CAP_NET_ADMIN
+ExecStartPre=+/bin/sh -c "overlay.sh v0.94"
 ExecStart =/opt/redpitaya/bin/scpi-server
 #ExecReload=
 ExecStop  =/bin/kill -15 $MAINPID

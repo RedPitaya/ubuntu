@@ -15,6 +15,9 @@ install_overlay etc/systemd/system/sockproc.service
 copy_overlay_dir etc/systemd/system/serial-getty@ttyPS0.service.d
 
 install -d -m 0755 -o root -g root "$ROOT_DIR/var/log/redpitaya_nginx"
+# board-wide settings written by root (settings page, SCPI page) and read by the SCPI and
+# streaming servers, which run as redpitaya
+install -d -m 0755 -o root -g root "$ROOT_DIR/etc/redpitaya"
 
 log "installing ecosystem dependencies"
 chroot_run <<'EOF'
@@ -46,6 +49,13 @@ id scpi >/dev/null 2>&1 || useradd --system scpi
 usermod -a -G xdevcfg,uio,xadc,led,gpio,spi,i2c,eeprom,dialout,dma,kmem redpitaya_nginx
 usermod -a -G uio,xadc,led,gpio,spi,i2c,eeprom,dialout,dma,kmem scpi
 usermod -a -G kmem redpitaya
+
+# the recordings and the configuration of the streaming server (it runs as redpitaya)
+install -d -o redpitaya -g redpitaya /home/redpitaya/streaming_files \
+    /home/redpitaya/streaming_files/adc /home/redpitaya/streaming_files/dac \
+    /home/redpitaya/streaming_files/gpio /home/redpitaya/.config \
+    /home/redpitaya/.config/redpitaya /home/redpitaya/.config/redpitaya/apps \
+    /home/redpitaya/.config/redpitaya/apps/streaming
 EOF
 
 enable_units \
